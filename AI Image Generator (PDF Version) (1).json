@@ -1,0 +1,314 @@
+{
+  "name": "AI Image Generator (PDF Version)",
+  "nodes": [
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{$json.data.state}}",
+              "value2": "success"
+            }
+          ]
+        }
+      },
+      "id": "e58efff7-5af1-4473-b527-c0e11fba5402",
+      "name": "Check Jika Generate Sudah Selesai",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        -1904,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const result = JSON.parse($json.data.resultJson);\n\nreturn [{\n  img1: result.resultUrls[0] || null,\n  img2: result.resultUrls[1] || null,\n  img3: result.resultUrls[2] || null,\n  img4: result.resultUrls[3] || null\n}];\n"
+      },
+      "id": "f97319ba-e3fd-44d6-86fe-a74b7211af0d",
+      "name": "Format Result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 1,
+      "position": [
+        -1712,
+        176
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const urls = [\n  $json.img1,\n  $json.img2,\n  $json.img3,\n  $json.img4\n].filter(Boolean);\n\n// jadikan 1 URL = 1 item\nreturn urls.map((url, index) => ({\n  json: {\n    url,\n    index: index + 1\n  }\n}));\n"
+      },
+      "id": "1a99284e-b6b9-4511-8e54-06893aa222e4",
+      "name": "Loop Image",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 1,
+      "position": [
+        -1504,
+        176
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{$json.url}}",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true,
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "id": "ea2991b4-b434-4933-9237-e9b5d8c75bae",
+      "name": "Download Gambar",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [
+        -1312,
+        176
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "sendPhoto",
+        "chatId": "5776081266",
+        "binaryData": true,
+        "additionalFields": {}
+      },
+      "id": "d6879413-d412-47ee-a8e6-a9301c708857",
+      "name": "Kirim Hasil Generate ke Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1,
+      "position": [
+        -1104,
+        176
+      ],
+      "webhookId": "12f043e4-47a8-4e0a-8932-35cc5ea81bb5",
+      "credentials": {
+        "telegramApi": {
+          "id": "PUqz9L5QucgQ6faz",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "formTitle": "Genetare Gambar Konten Otomatis",
+        "formDescription": "Isi informasi di bawah ini untuk memulai proses generate gambar",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "prompt"
+            },
+            {
+              "fieldLabel": "Img_url"
+            },
+            {
+              "fieldLabel": "Task_type"
+            },
+            {
+              "fieldLabel": "Api_key"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.5,
+      "position": [
+        -2704,
+        208
+      ],
+      "id": "fdf18097-96a1-473e-b09d-292eb01f09bb",
+      "name": "Submit text Prompt untuk Generate Gambar1",
+      "webhookId": "169606ba-a4c9-40d9-bcab-4394ea8a4ad4"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.kie.ai/api/v1/jobs/createTask",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "=application/json"
+            },
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $json.Api_key }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"grok-imagine/text-to-image\",\n  \"input\": {\n    \"prompt\": \"{{$json.prompt.replace(/\\\"/g, '\\\\\\\\\\\"')}}\",\n    \"aspect_ratio\": \"3:2\"\n  }\n}",
+        "options": {}
+      },
+      "id": "0c0b651f-1423-4a09-8c7c-8cb7dae4450a",
+      "name": "Mengirim Image Generation Request ke KIE.AI.API1",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [
+        -2512,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://api.kie.ai/api/v1/jobs/recordInfo",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "taskId",
+              "value": "={{ $json.data.taskId }}"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer 1b033527ec3b6eee9eec97ad39c13f57"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -2112,
+        208
+      ],
+      "id": "b2702ea4-21a2-44e3-8795-02cc7bafbc21",
+      "name": "Mendapatkan Status Generate1"
+    },
+    {
+      "parameters": {
+        "amount": 10
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        -2304,
+        208
+      ],
+      "id": "4096c5bf-407d-4b5f-8ae0-ba38bd8f36e9",
+      "name": "Menunggu Proses Generate Gambar1",
+      "webhookId": "fbbd0be7-a3fb-431a-8016-c5a90c06e717"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Check Jika Generate Sudah Selesai": {
+      "main": [
+        [
+          {
+            "node": "Format Result",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mendapatkan Status Generate1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Result": {
+      "main": [
+        [
+          {
+            "node": "Loop Image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Image": {
+      "main": [
+        [
+          {
+            "node": "Download Gambar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download Gambar": {
+      "main": [
+        [
+          {
+            "node": "Kirim Hasil Generate ke Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Submit text Prompt untuk Generate Gambar1": {
+      "main": [
+        [
+          {
+            "node": "Mengirim Image Generation Request ke KIE.AI.API1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mengirim Image Generation Request ke KIE.AI.API1": {
+      "main": [
+        [
+          {
+            "node": "Menunggu Proses Generate Gambar1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mendapatkan Status Generate1": {
+      "main": [
+        [
+          {
+            "node": "Check Jika Generate Sudah Selesai",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Menunggu Proses Generate Gambar1": {
+      "main": [
+        [
+          {
+            "node": "Mendapatkan Status Generate1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "fb03f21b-e188-415d-bf43-b31ed68bcf29",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "be1cceff0ac85dd974530569b5f8893e6a56b922e6ebe7f1595d019da664b4b9"
+  },
+  "id": "LgxP49RSlpM2q7qG",
+  "tags": []
+}
